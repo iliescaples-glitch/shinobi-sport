@@ -1,0 +1,199 @@
+import { useState, useEffect, useRef } from "react"; import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, BarChart, Bar, Area, AreaChart } from "recharts"; // â”€â”€â”€ NARUTO VISUAL IDENTITY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ // Font: Noto Serif JP (kanji energy) + Oswald (bold latin) + Share Tech Mono (data) // Palette: Konoha deep green + Naruto orange + Kyuubi red + chakra blue-white // Aesthetic: ink splatter panels, manga speed lines, seal patterns const STYLE = ` @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Noto+Serif+JP:wght@400;700;900&display=swap'); :root { --orange: #FF6B00; --orange-bright: #FF8C00; --orange-glow: rgba(255,107,0,0.35); --red: #C0392B; --red-kyuubi: #8B0000; --green-konoha: #2D5016; --green-leaf: #4A7C20; --blue-chakra: #00B4D8; --blue-rasengan: #0077B6; --white-chakra: #E8F4FD; --gold: #D4AF37; --ink: #0A0A0A; --ink2: #111214; --ink3: #181A1E; --panel: #13151A; --text: #F0EBE3; --text-dim: #8A8070; --text-muted: #4A4540; --seal-red: rgba(180,30,30,0.15); } *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; } body { background: var(--ink); color: var(--text); font-family: 'Oswald', sans-serif; overflow-x: hidden; cursor: default; } ::-webkit-scrollbar { width: 3px; } ::-webkit-scrollbar-track { background: var(--ink); } ::-webkit-scrollbar-thumb { background: var(--orange); } /* â”€â”€ SPEED LINES background â”€â”€ */ .speedlines { position: fixed; inset: 0; pointer-events: none; z-index: 0; background: repeating-conic-gradient(from 0deg at 50% 110%, transparent 0deg, transparent 2deg, rgba(255,107,0,0.012) 2deg, rgba(255,107,0,0.012) 2.5deg, transparent 2.5deg, transparent 5deg); } /* â”€â”€ INK PANEL â”€â”€ */ .ink-panel { background: var(--panel); border: 1px solid rgba(255,107,0,0.12); position: relative; overflow: hidden; } .ink-panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--orange), var(--orange-bright), transparent); opacity: 0.6; } .ink-panel::after { content: ''; position: absolute; top: -40px; right: -40px; width: 100px; height: 100px; border: 1px solid rgba(255,107,0,0.04); border-radius: 50%; pointer-events: none; } /* â”€â”€ MANGA PANEL corner â”€â”€ */ .corner-mark { position: absolute; width: 0; height: 0; border-style: solid; } .corner-tl { top:0; left:0; border-width: 18px 18px 0 0; border-color: var(--orange) transparent transparent transparent; } .corner-br { bottom:0; right:0; border-width: 0 0 18px 18px; border-color: transparent transparent rgba(255,107,0,0.4) transparent; } /* â”€â”€ SEAL PATTERN â”€â”€ */ .seal-bg { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle at center, transparent 30%, rgba(180,30,30,0.03) 70%), repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent 44deg, rgba(180,30,30,0.04) 45deg, transparent 46deg); } /* â”€â”€ BUTTONS â”€â”€ */ .btn { font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; border: none; cursor: pointer; transition: all 0.18s ease; position: relative; overflow: hidden; } .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.08), transparent); opacity: 0; transition: opacity 0.18s; } .btn:hover::before { opacity: 1; } .btn-orange { background: linear-gradient(135deg, var(--orange), #E55A00); color: var(--ink); font-size: 13px; padding: 11px 24px; clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%); box-shadow: 0 4px 20px var(--orange-glow); } .btn-orange:hover { transform: translateY(-1px); box-shadow: 0 8px 30px var(--orange-glow); } .btn-outline { background: transparent; color: var(--orange); font-size: 12px; padding: 9px 20px; border: 1px solid rgba(255,107,0,0.4); clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); } .btn-outline:hover { border-color: var(--orange); background: rgba(255,107,0,0.08); } .btn-ghost { background: transparent; color: var(--text-dim); font-size: 11px; padding: 7px 14px; border: 1px solid rgba(255,255,255,0.07); } .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.15); } /* â”€â”€ INPUTS â”€â”€ */ .ninja-field { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,107,0,0.18); color: var(--text); font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 400; padding: 10px 14px; width: 100%; outline: none; transition: border-color 0.2s, box-shadow 0.2s; clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%); } .ninja-field:focus { border-color: var(--orange); box-shadow: 0 0 14px rgba(255,107,0,0.2); } .ninja-field option { background: #1a1a1a; } .ninja-field::placeholder { color: var(--text-muted); font-size: 13px; } /* â”€â”€ TABS â”€â”€ */ .tab-bar { display: flex; border-bottom: 1px solid rgba(255,107,0,0.1); background: rgba(0,0,0,0.3); overflow-x: auto; scrollbar-width: none; } .tab-bar::-webkit-scrollbar { display: none; } .tab-item { font-family: 'Oswald', sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; padding: 14px 22px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; flex-shrink: 0; } .tab-item.on { color: var(--orange); border-bottom-color: var(--orange); background: rgba(255,107,0,0.04); } .tab-item:hover:not(.on) { color: var(--text-dim); background: rgba(255,255,255,0.02); } /* â”€â”€ XP BAR â”€â”€ */ .xp-track { height: 6px; background: rgba(255,255,255,0.06); position: relative; overflow: hidden; } .xp-fill { height: 100%; position: relative; transition: width 1.2s cubic-bezier(0.16,1,0.3,1); } .xp-fill::after { content: ''; position: absolute; top: 0; right: 0; width: 30px; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5)); animation: shine 2s infinite; } @keyframes shine { 0%,100%{opacity:0} 50%{opacity:1} } /* â”€â”€ RANK GLOW â”€â”€ */ .rank-active { animation: rank-pulse 3s ease-in-out infinite; } @keyframes rank-pulse { 0%,100% { box-shadow: 0 0 20px var(--rank-color, rgba(255,107,0,0.3)); } 50% { box-shadow: 0 0 40px var(--rank-color, rgba(255,107,0,0.6)), 0 0 80px var(--rank-color, rgba(255,107,0,0.2)); } } /* â”€â”€ KANJI WATERMARK â”€â”€ */ .kanji-mark { font-family: 'Noto Serif JP', serif; font-weight: 900; font-size: 120px; position: absolute; opacity: 0.03; pointer-events: none; user-select: none; line-height: 1; } /* â”€â”€ STAT BLOCK â”€â”€ */ .stat-block { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,107,0,0.08); position: relative; } .stat-block .val { font-family: 'Oswald', sans-serif; font-size: 28px; font-weight: 700; line-height: 1; } .stat-block .lbl { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase; } /* â”€â”€ MISSION ITEM â”€â”€ */ .mission { padding: 14px 18px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,107,0,0.1); border-left: 3px solid rgba(255,107,0,0.3); transition: all 0.2s; position: relative; overflow: hidden; } .mission.done { border-left-color: #4CAF50; background: rgba(76,175,80,0.04); } .mission:hover { transform: translateX(3px); border-color: rgba(255,107,0,0.3); } /* â”€â”€ TOOLTIP â”€â”€ */ .tip { background: rgba(10,10,10,0.97); border: 1px solid rgba(255,107,0,0.25); padding: 10px 14px; font-family: 'Share Tech Mono', monospace; font-size: 11px; } /* â”€â”€ SCROLL ITEM â”€â”€ */ .scroll-in { animation: scrollIn 0.35s ease forwards; } @keyframes scrollIn { from{opacity:0;transform:translateX(-12px)} to{opacity:1;transform:translateX(0)} } /* â”€â”€ LEVEL UP â”€â”€ */ .levelup-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.92); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(12px); animation: flashIn 0.15s ease; } @keyframes flashIn { from{opacity:0} to{opacity:1} } .levelup-center { text-align: center; animation: levelUpAnim 0.5s cubic-bezier(0.34,1.56,0.64,1); } @keyframes levelUpAnim { 0%{transform:scale(0.3) rotate(-8deg);opacity:0} 100%{transform:scale(1) rotate(0deg);opacity:1} } /* â”€â”€ TRAINING CARD â”€â”€ */ .training-card { padding: 16px 18px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,107,0,0.12); position: relative; overflow: hidden; transition: all 0.2s; } .training-card::before { content:''; position:absolute; top:0;left:0;bottom:0; width:3px; background:var(--orange); } .training-card:hover { background: rgba(255,107,0,0.04); transform: translateX(2px); } /* â”€â”€ BODY TYPE CARD â”€â”€ */ .body-type-card { padding: 18px; border: 2px solid transparent; background: rgba(255,255,255,0.02); cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; text-align: center; } .body-type-card.selected { border-color: var(--orange); background: rgba(255,107,0,0.08); } .body-type-card:hover:not(.selected) { border-color: rgba(255,107,0,0.3); } @media(max-width:640px){ .grid-2{grid-template-columns:1fr!important} .grid-3{grid-template-columns:repeat(2,1fr)!important} .grid-4{grid-template-columns:repeat(2,1fr)!important} .kanji-mark{font-size:60px} } `; // â”€â”€â”€ DATA â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ const RANKS = [ { id:"academy", name:"AcadÃ©mie", kanji:"å­¦", xp:0, color:"#888", glow:"rgba(136,136,136,0.4)", desc:"Ton chakra sommeille. La route commence ici.", jutsu:"Clone de base", icon:"ðŸŽ“" }, { id:"genin", name:"Genin", kanji:"ä¸‹", xp:200, color:"#4CAF50", glow:"rgba(76,175,80,0.5)", desc:"Tu as acceptÃ© la voie. Chaque sÃ©ance forge ton destin.", jutsu:"Transformation", icon:"ðŸŒ¿" }, { id:"chunin", name:"ChÅ«nin", kanji:"ä¸­", xp:700, color:"#00B4D8", glow:"rgba(0,180,216,0.5)", desc:"StratÃ©gie et puissance. Tu commandes ton corps.", jutsu:"Substitution", icon:"ðŸ’§" }, { id:"jonin", name:"JÅnin", kanji:"ä¸Š", xp:1800, color:"#FF6B00", glow:"rgba(255,107,0,0.6)", desc:"Ã‰lite de Konoha. Ton corps est une arme perfectionnÃ©e.", jutsu:"Rasengan", icon:"ðŸ”¥" }, { id:"anbu", name:"ANBU", kanji:"æš—", xp:3500, color:"#9C27B0", glow:"rgba(156,39,176,0.6)", desc:"L'ombre opÃ¨re dans le silence. Redoutable.", jutsu:"Chidori", icon:"âš¡" }, { id:"kage", name:"Kage", kanji:"å½±", xp:6000, color:"#D4AF37", glow:"rgba(212,175,55,0.7)", desc:"Invincible. La lÃ©gende est vivante. Tu es le Kage.", jutsu:"Six Paths", icon:"â˜¯ï¸" }, ]; const BODY_TYPES = [ { id:"ecto", name:"Ectomorphe", kanji:"ç´°", icon:"ðŸŒ€", desc:"Naruto style â€” mince, mÃ©tabolisme rapide, difficile de prendre du volume", traits:["Ossature fine","MÃ©tabolisme rapide","Peu de graisse naturelle","RÃ©cupÃ¨re vite"], ninja:"Naruto Uzumaki", ninjaDesc:"Rapide, infatigable â€” endurance lÃ©gendaire", color:"#00B4D8", }, { id:"meso", name:"MÃ©somorphe", kanji:"ç­‹", icon:"ðŸ’ª", desc:"Rock Lee style â€” musclÃ© naturellement, rÃ©ponse musculaire excellente", traits:["Ossature moyenne","Prend facilement du muscle","Bonne force naturelle","Ã‰quilibre force/cardio"], ninja:"Rock Lee", ninjaDesc:"Discipline absolue â€” puissance maximale", color:"#FF6B00", }, { id:"endo", name:"Endomorphe", kanji:"é‡", icon:"ðŸ”ï¸", desc:"Choji style â€” costaud, force brute, tendance Ã  stocker", traits:["Ossature large","Force brute naturelle","MÃ©tabolisme lent","RÃ©cupÃ©ration lente"], ninja:"ChÅji Akimichi", ninjaDesc:"Force colossale â€” puissance dÃ©vastatrice", color:"#D4AF37", }, ]; const GENETICS = [ { id:"fast_twitch", label:"Fibres rapides dominantes", desc:"ExplosivitÃ© naturelle, bon sprinter" }, { id:"slow_twitch", label:"Fibres lentes dominantes", desc:"Endurance naturelle, bon coureur longue distance" }, { id:"wide_joints", label:"Articulations larges", desc:"Avantage biomÃ©canique pour soulever lourd" }, { id:"long_limbs", label:"Membres longs", desc:"Bras/jambes longs â€” avantage en traction, tirage" }, { id:"short_limbs", label:"Membres courts", desc:"Levier court â€” avantage dÃ©veloppÃ© couchÃ©, squat" }, { id:"high_test", label:"TestostÃ©rone naturelle Ã©levÃ©e", desc:"RÃ©ponse anabolique forte" }, ]; const MUSCLE_GROUPS = ["Pectoraux","Dos","Ã‰paules","Biceps","Triceps","Quadri","Ischio","Abdos"]; const EXERCISES_DB = { "Pectoraux":["DÃ©veloppÃ© couchÃ©","DÃ©veloppÃ© inclinÃ©","Ã‰cartÃ©","Pompes lestÃ©es","Dips"], "Dos": ["Tractions","Tirage poulie","Rowing barre","SoulevÃ© de terre","Pull-over"], "Ã‰paules": ["DÃ©veloppÃ© militaire","Ã‰lÃ©vations lat.","Face pull","Tirage menton"], "Biceps": ["Curl barre","Curl marteau","Curl concentration","Curl cÃ¢ble"], "Triceps": ["Dips","Extension poulie","Barre au front","Kickback"], "Quadri": ["Squat","Leg press","Fentes","Extension jambes","Hack squat"], "Ischio": ["SoulevÃ© jambes tendues","Curl couchÃ©","Leg curl","Good morning"], "Abdos": ["Crunchs","Planche","RelevÃ© de jambes","Russian twist","Ab roller"], }; // Training programs per body type const PROGRAMS = { ecto: { name:"Programme Uzumaki â€” Prise de masse maximale", principle:"Volume modÃ©rÃ©, charges lourdes, repos longs. PrioritÃ© au surplus calorique.", days:[ { day:"Lundi", focus:"PoussÃ©e â€” Pectoraux / Ã‰paules / Triceps", exercises:[ { name:"DÃ©veloppÃ© couchÃ©", sets:"4Ã—6", tip:"Charge maximale, repos 3min" }, { name:"DÃ©veloppÃ© militaire",sets:"4Ã—6", tip:"Explosif en montÃ©e" }, { name:"Dips lestÃ©s", sets:"3Ã—8", tip:"Descente lente 4 sec" }, { name:"Extension poulie", sets:"3Ã—10", tip:"Finition isolation" }, ]}, { day:"Mercredi",focus:"Traction â€” Dos / Biceps", exercises:[ { name:"Tractions lestÃ©es", sets:"5Ã—5", tip:"Charge progressive chaque semaine" }, { name:"Rowing barre", sets:"4Ã—6", tip:"Dos plat, explosif" }, { name:"Curl barre", sets:"3Ã—8", tip:"Pas de triche" }, { name:"Curl marteau", sets:"3Ã—10", tip:"Contraction maximale" }, ]}, { day:"Vendredi", focus:"Jambes / Force totale", exercises:[ { name:"Squat", sets:"5Ã—5", tip:"Profondeur complÃ¨te" }, { name:"SoulevÃ© de terre", sets:"4Ã—5", tip:"PR chaque mois" }, { name:"Leg press", sets:"3Ã—10", tip:"Volume complÃ©mentaire" }, { name:"Curl couchÃ©", sets:"3Ã—12", tip:"Ischio souvent nÃ©gligÃ©s" }, ]}, ], }, meso: { name:"Programme Rock Lee â€” Force & Hypertrophie", principle:"PPL 6 jours. Charges modÃ©rÃ©es-lourdes. Progression linÃ©aire garantie.", days:[ { day:"Lundi/Jeudi", focus:"Push â€” Pecto / Ã‰paules / Tri", exercises:[ { name:"DÃ©veloppÃ© couchÃ©", sets:"4Ã—8", tip:"Augmente 2.5kg/semaine" }, { name:"DÃ©veloppÃ© inclinÃ©", sets:"3Ã—10", tip:"Angle 30Â°, meilleur chef claviculaire" }, { name:"DÃ©veloppÃ© militaire",sets:"4Ã—8", tip:"Strict press" }, { name:"Ã‰lÃ©vations lat.", sets:"4Ã—12", tip:"LÃ©gÃ¨res, tempo lent 3-1-1" }, { name:"Extension poulie", sets:"3Ã—12", tip:"Squeeze en bas" }, ]}, { day:"Mardi/Vendredi", focus:"Pull â€” Dos / Biceps", exercises:[ { name:"SoulevÃ© de terre", sets:"4Ã—5", tip:"Lourd, base absolue" }, { name:"Tractions pronation",sets:"4Ã—8", tip:"Pull-up classique" }, { name:"Tirage poulie", sets:"3Ã—10", tip:"Omoplates ensemble" }, { name:"Face pull", sets:"3Ã—15", tip:"SantÃ© rotateurs" }, { name:"Curl barre", sets:"3Ã—10", tip:"Biceps prioritÃ© mardi" }, ]}, { day:"Mercredi/Sam.", focus:"Legs â€” Quadri / Ischio / Abdos", exercises:[ { name:"Squat", sets:"5Ã—5", tip:"Roi des exercices" }, { name:"Leg press", sets:"4Ã—10", tip:"Pied haut = quadri" }, { name:"Fentes marchÃ©es", sets:"3Ã—12", tip:"Ã‰quilibre et coordination" }, { name:"Curl couchÃ©", sets:"4Ã—10", tip:"Ischio full ROM" }, { name:"Planche", sets:"3Ã—60s",tip:"Gainage anti-rotation" }, ]}, ], }, endo: { name:"Programme ChÅji â€” Recomposition & Force brute", principle:"Circuit mÃ©tabolique + lourd. DÃ©ficit modÃ©rÃ©. Cardio HIIT 2Ã—/sem.", days:[ { day:"Lundi", focus:"Full body intensitÃ© â€” Force", exercises:[ { name:"SoulevÃ© de terre", sets:"5Ã—3", tip:"Maximum, repos 4min" }, { name:"DÃ©veloppÃ© couchÃ©", sets:"4Ã—5", tip:"Lourd et court" }, { name:"Tractions", sets:"4Ã—MAX",tip:"Progresser chaque semaine" }, { name:"Squat avant", sets:"3Ã—6", tip:"Core ultra sollicitÃ©" }, ]}, { day:"Mercredi",focus:"MÃ©tabolique â€” Hypertrophie", exercises:[ { name:"Leg press", sets:"4Ã—15", tip:"Court repos 60s" }, { name:"DÃ©veloppÃ© militaire",sets:"4Ã—12", tip:"Supersets avec tirage" }, { name:"Rowing barre", sets:"4Ã—12", tip:"Volume brÃ»le des calories" }, { name:"Curl marteau", sets:"3Ã—15", tip:"Finisseur bras" }, { name:"Ab roller", sets:"3Ã—10", tip:"Core fort = meilleure posture" }, ]}, { day:"Vendredi", focus:"HIIT + Isolation", exercises:[ { name:"Fentes sautÃ©es", sets:"4Ã—10", tip:"Cardio + jambes" }, { name:"Pompes lestÃ©es", sets:"4Ã—12", tip:"Explosif" }, { name:"Tractions supination",sets:"4Ã—8", tip:"Biceps + dos" }, { name:"Russian twist", sets:"3Ã—20", tip:"Obliques + cardio" }, { name:"Curl couchÃ©", sets:"3Ã—15", tip:"Volume ischio" }, ]}, ], }, }; // â”€â”€â”€ HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ function calcXP(workouts) { return workouts.reduce((t, w) => { const vol = w.exercises.reduce((a,e) => a + e.sets.reduce((s,st) => s + st.reps*(st.weight||1), 0), 0); return t + Math.floor(vol/80) + 50; }, 0); } function getRank(xp) { return [...RANKS].reverse().find(r => xp >= r.xp) || RANKS[0]; } function getNextRank(xp) { return RANKS.find(r => r.xp > xp) || null; } function getRankProgress(xp) { const cur = getRank(xp), next = getNextRank(xp); if (!next) return 100; return Math.min(100, ((xp - cur.xp) / (next.xp - cur.xp)) * 100); } const SAMPLE = [ { id:1, date:"2025-03-08", duration:55, notes:"PremiÃ¨re sÃ©ance â€” objectif Genin!", exercises:[{ muscle:"Pectoraux", name:"DÃ©veloppÃ© couchÃ©", sets:[{reps:10,weight:60},{reps:8,weight:65},{reps:6,weight:70}] }] }, { id:2, date:"2025-03-12", duration:50, notes:"", exercises:[{ muscle:"Dos", name:"Tractions", sets:[{reps:6,weight:0},{reps:5,weight:0},{reps:5,weight:0}] },{ muscle:"Biceps", name:"Curl barre", sets:[{reps:12,weight:20},{reps:10,weight:22}] }] }, { id:3, date:"2025-03-16", duration:65, notes:"Jambes infernales", exercises:[{ muscle:"Quadri", name:"Squat", sets:[{reps:8,weight:80},{reps:6,weight:90},{reps:5,weight:95}] }] }, { id:4, date:"2025-03-21", duration:60, notes:"", exercises:[{ muscle:"Pectoraux", name:"DÃ©veloppÃ© couchÃ©", sets:[{reps:10,weight:65},{reps:8,weight:70},{reps:6,weight:75}] },{muscle:"Ã‰paules",name:"DÃ©veloppÃ© militaire",sets:[{reps:10,weight:40},{reps:8,weight:45}]}] }, { id:5, date:"2025-03-27", duration:50, notes:"FatiguÃ© mais prÃ©sent", exercises:[{ muscle:"Biceps", name:"Curl barre", sets:[{reps:12,weight:22},{reps:10,weight:25}] },{muscle:"Triceps",name:"Extension poulie",sets:[{reps:12,weight:25},{reps:10,weight:28}]}] }, { id:6, date:"2025-04-02", duration:75, notes:"PR Squat ðŸ”¥", exercises:[{ muscle:"Quadri", name:"Squat", sets:[{reps:8,weight:90},{reps:6,weight:100},{reps:4,weight:105}] },{muscle:"Ischio",name:"Curl couchÃ©",sets:[{reps:12,weight:40},{reps:10,weight:45}]}] }, { id:7, date:"2025-04-09", duration:60, notes:"", exercises:[{ muscle:"Dos", name:"SoulevÃ© de terre", sets:[{reps:5,weight:100},{reps:5,weight:110},{reps:3,weight:120}] }] }, { id:8, date:"2025-04-16", duration:70, notes:"Session elite", exercises:[{ muscle:"Pectoraux", name:"DÃ©veloppÃ© couchÃ©", sets:[{reps:10,weight:70},{reps:8,weight:75},{reps:6,weight:80}] },{muscle:"Abdos",name:"Planche",sets:[{reps:1,weight:0},{reps:1,weight:0}]}] }, { id:9, date:"2025-04-24", duration:65, notes:"", exercises:[{ muscle:"Ã‰paules", name:"DÃ©veloppÃ© militaire", sets:[{reps:8,weight:50},{reps:6,weight:55},{reps:5,weight:57.5}] }] }, { id:10,date:"2025-05-03", duration:80, notes:"Rang ChÅ«nin en vue!", exercises:[{ muscle:"Dos", name:"Tractions", sets:[{reps:10,weight:10},{reps:8,weight:15},{reps:6,weight:20}] },{muscle:"Quadri",name:"Squat",sets:[{reps:8,weight:100},{reps:6,weight:107.5},{reps:4,weight:115}]}] }, ]; // â”€â”€â”€ TOOLTIP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ function CT({ active, payload, label }) { if (!active || !payload?.length) return null; return (
+{label}
+{payload.map((p,i)=>(
+{p.name}: {p.value}
+))}
+); } // â”€â”€â”€ MAIN â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ export default function App() { const [workouts, setWorkouts] = useState(() => { try { return JSON.parse(localStorage.getItem("ns_wk")||"null")||SAMPLE; } catch { return SAMPLE; } }); const [profile, setProfile] = useState(() => { try { return JSON.parse(localStorage.getItem("ns_profile")||"null"); } catch { return null; } }); const [tab, setTab] = useState(profile ? "dashboard" : "profile"); const [showForm, setShowForm] = useState(false); const [showLevelUp, setShowLevelUp] = useState(false); const [levelUpRank, setLevelUpRank] = useState(null); const prevXP = useRef(null); const [expandedW, setExpandedW] = useState(null); // Profile form const [pBodyType, setPBodyType] = useState("meso"); const [pGenetics, setPGenetics] = useState([]); const [pHeight, setPHeight] = useState(""); const [pWeight, setPWeight] = useState(""); const [pGoal, setPGoal] = useState("hypertrophie"); const [pLevel, setPLevel] = useState("debutant"); // Workout form const [fDate, setFDate] = useState(new Date().toISOString().split("T")[0]); const [fDur, setFDur] = useState(60); const [fNotes, setFNotes] = useState(""); const [fExos, setFExos] = useState([]); const [fMuscle, setFMuscle] = useState(MUSCLE_GROUPS[0]); const [fExo, setFExo] = useState(EXERCISES_DB[MUSCLE_GROUPS[0]][0]); const [fSets, setFSets] = useState([{reps:10,weight:60}]); useEffect(()=>{ const s=document.createElement("style"); s.textContent=STYLE; document.head.appendChild(s); return()=>document.head.removeChild(s); },[]); useEffect(()=>{ localStorage.setItem("ns_wk",JSON.stringify(workouts)); },[workouts]); useEffect(()=>{ if(profile) localStorage.setItem("ns_profile",JSON.stringify(profile)); },[profile]); const xp = calcXP(workouts); const rank = getRank(xp); const nextRank = getNextRank(xp); const pct = getRankProgress(xp); useEffect(()=>{ if(prevXP.current!==null){ const prev=getRank(prevXP.current); if(prev.id!==rank.id){ setLevelUpRank(rank); setShowLevelUp(true); } } prevXP.current=xp; },[xp, rank]); // computed const totalVol = workouts.reduce((a,w)=>a+w.exercises.reduce((b,e)=>b+e.sets.reduce((s,st)=>s+st.reps*(st.weight||0),0),0),0); const totalMin = workouts.reduce((a,w)=>a+(w.duration||0),0); const muscleFreq={}; MUSCLE_GROUPS.forEach(m=>muscleFreq[m]=0); workouts.forEach(w=>w.exercises.forEach(e=>{ if(muscleFreq[e.muscle]!==undefined)muscleFreq[e.muscle]++; })); const radarData=MUSCLE_GROUPS.map(m=>({ subject:m.slice(0,5), val:muscleFreq[m]||0, full:12 })); const chartData=[...workouts].sort((a,b)=>a.date.localeCompare(b.date)).map(w=>({ d:w.date.slice(5), vol:Math.round(w.exercises.reduce((a,e)=>a+e.sets.reduce((s,st)=>s+st.reps*(st.weight||0),0),0)), xp:Math.floor(w.exercises.reduce((a,e)=>a+e.sets.reduce((s,st)=>s+st.reps*(st.weight||1),0),0)/80)+50, })).reduce((acc,d,i)=>([...acc,{...d,cumXP:(acc[i-1]?.cumXP||0)+d.xp}]),[]); const missions=[ {title:"PremiÃ¨re SÃ©ance", desc:"Lance-toi. Le plus dur c'est de commencer.", xp:50, done:workouts.length>=1}, {title:"5 sÃ©ances validÃ©es",desc:"La rÃ©gularitÃ© fait les ninjas.", xp:100, done:workouts.length>=5}, {title:"10 sÃ©ances", desc:"Tu as la discipline d'un Genin confirmÃ©.", xp:200, done:workouts.length>=10}, {title:"Corps Ã‰quilibrÃ©", desc:"EntraÃ®ne chaque groupe musculaire au moins 1 fois.",xp:150,done:MUSCLE_GROUPS.every(m=>muscleFreq[m]>0)}, {title:"1 tonne de volume", desc:"Cumule 1000 kg de volume total.", xp:200, done:totalVol>=1000}, {title:"10 tonnes de volume",desc:"10 000 kg = corps de ninja Ã©lite.", xp:400, done:totalVol>=10000}, {title:"Rang ChÅ«nin", desc:"700 XP. Tu n'es plus un dÃ©butant.", xp:300, done:xp>=700}, {title:"Rang JÅnin", desc:"1800 XP. Ã‰lite de Konoha.", xp:500, done:xp>=1800}, {title:"Marathon ninja", desc:"Cumule 500 min d'entraÃ®nement.", xp:250, done:totalMin>=500}, ]; function saveProfile(){ const p={bodyType:pBodyType,genetics:pGenetics,height:pHeight,weight:pWeight,goal:pGoal,level:pLevel}; setProfile(p); setTab("dashboard"); } function addSet(){ setFSets([...fSets,{reps:fSets[fSets.length-1]?.reps||10,weight:fSets[fSets.length-1]?.weight||60}]); } function removeSet(i){ if(fSets.length>1)setFSets(fSets.filter((_,j)=>j!==i)); } function updSet(i,k,v){ const s=[...fSets]; s[i]={...s[i],[k]:parseFloat(v)||0}; setFSets(s); } function addExo(){ if(!fExo)return; setFExos([...fExos,{muscle:fMuscle,name:fExo,sets:[...fSets]}]); setFSets([{reps:10,weight:60}]); } function saveWorkout(){ if(!fExos.length)return; const wxp=fExos.reduce((a,e)=>a+e.sets.reduce((s,st)=>s+Math.floor(st.reps*(st.weight||1)/80),0),0)+50; setWorkouts([...workouts,{id:Date.now(),date:fDate,duration:parseInt(fDur),notes:fNotes,exercises:fExos}]); setFExos([]); setFNotes(""); setFDur(60); setShowForm(false); alert(`âš¡ +${wxp} XP gagnÃ©s ! La voie du ninja avance.`); } const bodyTypeData = BODY_TYPES.find(b=>b.id===(profile?.bodyType||"meso")); const program = PROGRAMS[profile?.bodyType||"meso"]; const TABS=[ {id:"dashboard", label:"Dashboard"}, {id:"training", label:"Programme"}, {id:"ranks", label:"Rangs"}, {id:"history", label:"Historique"}, {id:"missions", label:"Missions"}, {id:"profile", label:"Profil"}, ]; return (
+{/* â”€â”€ LEVEL UP â”€â”€ */} {showLevelUp && levelUpRank && (
+setShowLevelUp(false)}>
+{levelUpRank.kanji}
+Nouveau rang dÃ©bloquÃ©
+{levelUpRank.name.toUpperCase()}
+"{levelUpRank.desc}"
+[ CLIQUER POUR CONTINUER ]
+)}
+{/* â”€â”€ HEADER â”€â”€ */}
+æœ¨ãƒŽè‘‰ / Muscle Shinobi
+KONOHA.GYM
+{/* Rank pill */}
+{rank.kanji}
+{rank.name.toUpperCase()}
+{xp} XP {nextRank?`/ ${nextRank.xp - xp} avant ${nextRank.name}`:"â€” RANG MAX"}
+{/* â”€â”€ XP BAR â”€â”€ */}
+
+{/* â”€â”€ TABS â”€â”€ */}
+{TABS.map(t=>( setTab(t.id)}> {t.label} ))}
+{/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• DASHBOARD â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */} {tab==="dashboard" && (
+{/* Body type banner */} {profile && bodyTypeData && (
+{bodyTypeData.kanji}
+TON ARCHÃ‰TYPE NINJA
+{bodyTypeData.name.toUpperCase()} â€” {bodyTypeData.ninja}
+{bodyTypeData.ninjaDesc}
+{profile.goal.toUpperCase()}
+)} {/* Stats */}
+{[ {val:workouts.length, lbl:"SÃ©ances", color:"var(--orange)"}, {val:xp, lbl:"XP Total", color:rank.color}, {val:`${Math.round(totalVol/1000)}T`,lbl:"Volume Total",color:"var(--blue-chakra)"}, {val:`${Math.round(totalMin/60)}h`, lbl:"Temps Total", color:"var(--gold)"}, ].map((s,i)=>(
+{s.val}
+{s.lbl}
+))}
+{/* Charts row */}
+// Volume par sÃ©ance
+}/>
+// Ã‰quilibre musculaire
+{/* XP progression */}
+// Progression XP cumulÃ©e
+}/> {/* Rank threshold lines */} {RANKS.slice(1).map(r=>( r.xp} stroke={r.color} strokeWidth={1} strokeDasharray="4 4" dot={false} name={r.name}/> ))}
+{RANKS.slice(1).map(r=>(
+{r.name}
+))}
+{/* CTA Add workout */}
+setShowForm(!showForm)} style={{fontSize:15,padding:"14px 40px",letterSpacing:3}}> {showForm?"âœ• ANNULER":"âš” NOUVELLE SÃ‰ANCE"}
+{/* WORKOUT FORM */} {showForm && (
+ç·´
+ENREGISTRER LA SÃ‰ANCE
+DATE setFDate(e.target.value)}/>
+DURÃ‰E (MIN) setFDur(e.target.value)} min={1}/>
+NOTES {fNotes}setFNotes(e.target.value)}/>
+{/* Exercise builder */}
+// AJOUTER EXERCICE
+MUSCLE {setFMuscle(e.target.value);setFExo(EXERCISES_DB[e.target.value][0]);}}>
+                        {MUSCLE_GROUPS.map(m=>{m})}
+                      
+EXERCICE setFExo(e.target.value)}>
+                        {EXERCISES_DB[fMuscle].map(ex=>{ex})}
+                      
+{fSets.map((set,i)=>(
+{i+1}
+updSet(i,"reps",e.target.value)} style={{width:70}} min={1}/> updSet(i,"weight",e.target.value)} style={{width:90}} min={0} step={0.5}/> removeSet(i)} style={{padding:"8px 10px",flexShrink:0,color:"var(--red)",borderColor:"rgba(200,50,50,0.2)"}}>âœ•
+))}
++ SÃ‰RIE âœš AJOUTER
+{fExos.length>0 && (
+// EXERCICES AJOUTÃ‰S
+{fExos.map((ex,i)=>(
+{ex.name}
+{ex.muscle} â€¢ {ex.sets.length} sÃ©ries
+setFExos(fExos.filter((_,j)=>j!==i))} style={{color:"var(--red)",fontSize:13}}>âœ•
+))}
+)} âš¡ VALIDER â€” +{fExos.reduce((a,e)=>a+e.sets.reduce((s,st)=>s+Math.floor(st.reps*(st.weight||1)/80),0),0)+50} XP
+)}
+)} {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• TRAINING PROGRAM â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */} {tab==="training" && (
+{bodyTypeData?.kanji||"ç­‹"}
+// PROGRAMME ADAPTÃ‰ Ã€ TON PROFIL
+{program.name}
+{program.principle}
+{profile && (
+{profile.genetics.map(g=>{ const gd=GENETICS.find(x=>x.id===g); return gd?(
+{gd.label}
+):null; })}
+)}
+{program.days.map((day,di)=>(
+{di+1}
+{day.day.toUpperCase()}
+{day.focus}
+{day.exercises.map((ex,ei)=>(
+{ex.name}
+ðŸ’¡ {ex.tip}
+{ex.sets}
+))}
+))} {/* Genetic adaptations */} {profile?.genetics?.length > 0 && (
+// ADAPTATIONS GÃ‰NÃ‰TIQUES
+{profile.genetics.map(g=>{ const gd=GENETICS.find(x=>x.id===g); if(!gd)return null; const tips={ fast_twitch:"PrivilÃ©gie les mouvements explosifs et les sÃ©ries courtes (3-6 reps) pour maximiser ta puissance.", slow_twitch:"Tu brilles en haute rÃ©pÃ©tition (15-20 reps). EntraÃ®ne ton endurance musculaire.", wide_joints:"Articulations larges = levier avantageux. Squeeze fort en position finale.", long_limbs:"Membres longs = excellent en tractions/tirage. Squat profond plus difficile, compense avec le leg press.", short_limbs:"Bras/jambes courts = roi du dÃ©veloppÃ© couchÃ© et du squat. Exploite cet avantage.", high_test:"RÃ©cupÃ©ration rapide. EntraÃ®ne-toi plus souvent, progresse vite. Volume + frÃ©quence = ta formule.", }; return (
+{gd.label}
+{tips[g]}
+); })}
+)}
+)} {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• RANKS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */} {tab==="ranks" && (
+{rank.kanji}
+{nextRank?`${nextRank.xp-xp} XP avant ${nextRank.name}`:"Rang Maximum Atteint"}
+{RANKS.map(r=>{ const unlocked=xp>=r.xp; const isCur=r.id===rank.id; const p=isCur?Math.min(100,getRankProgress(xp)):unlocked?100:0; return (
+{isCur&&
+}
+{r.kanji}
+{r.name.toUpperCase()}
+{r.xp===0?"Point de dÃ©part":`${r.xp} XP requis`} â€¢ {r.jutsu}
+{isCur&&(
+
+{Math.round(p)}% vers le prochain rang
+)} {unlocked&&!isCur&&
+âœ“ MAÃŽTRISÃ‰
+} {!unlocked&&
+ðŸ”’ VERROUILLÃ‰
+}
+"{r.desc}"
+); })}
+)} {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• HISTORY â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */} {tab==="history" && (
+CHRONIQUES DE COMBAT
+{setTab("dashboard");setShowForm(true);}}>âš” NOUVELLE
+{[...workouts].sort((a,b)=>b.date.localeCompare(a.date)).map((w,i)=>{ const vol=w.exercises.reduce((a,e)=>a+e.sets.reduce((s,st)=>s+st.reps*(st.weight||0),0),0); const wxp=Math.floor(vol/80)+50; const expanded=expandedW===w.id; const [y,mo,da]=w.date.split("-"); const mos=["Jan","FÃ©v","Mar","Avr","Mai","Jun","Jul","AoÃ»","Sep","Oct","Nov","DÃ©c"]; return (
+setExpandedW(expanded?null:w.id)}>
+{da}
+{mos[parseInt(mo)-1]}
+{w.exercises.map(e=>e.name).join(", ").slice(0,52)}{w.exercises.map(e=>e.name).join(", ").length>52?"â€¦":""}
+{w.exercises.length} exo â€¢ {w.duration}min â€¢ {Math.round(vol)}kg {w.notes&& â€¢ {w.notes}}
++{wxp}
+XP
+{e.stopPropagation();if(window.confirm("Supprimer cette sÃ©ance ?"))setWorkouts(workouts.filter(x=>x.id!==w.id));}} style={{padding:"6px 10px",color:"var(--red)",fontSize:13}}>ðŸ—‘
+{expanded&&(
+{w.exercises.map((ex,j)=>(
+{ex.muscle.toUpperCase()} / {ex.name.toUpperCase()}
+{ex.sets.map((st,k)=>(
+{st.reps}Ã—{st.weight}kg
+))}
+))}
+)}
+); })} {workouts.length===0&&(
+ç„¡
+AUCUNE SÃ‰ANCE ENREGISTRÃ‰E
+Le voyage de mille miles commence par un pas.
+)}
+)} {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• MISSIONS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */} {tab==="missions" && (
+MISSIONS DE VILLAGE
+{missions.filter(m=>m.done).length}/{missions.length} accomplies â€¢{" "} {missions.filter(m=>m.done).reduce((a,m)=>a+m.xp,0)} XP bonus rÃ©coltÃ©s
+m.done).length/missions.length)*100}%`, background:"linear-gradient(90deg,var(--green-leaf),var(--blue-chakra))", }}/>
+{missions.map((m,i)=>(
+{m.done?"âœ…":"ðŸ“œ"}
+{m.title}
+{m.desc}
++{m.xp} XP
+))}
+)} {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• PROFILE â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */} {tab==="profile" && (
+{profile?"âœ MODIFIER TON PROFIL":"âš™ CONFIGURE TON PROFIL NINJA"}
+{!profile&&(
+â–º Ton corps est unique. En connaissant ton morphotype et ta gÃ©nÃ©tique, je vais t'adapter un programme sur-mesure â€” comme un maÃ®tre ninja qui analyse les forces de son Ã©lÃ¨ve avant de le former.
+)} {/* Body type */}
+// 01 â€” TON MORPHOTYPE
+{BODY_TYPES.map(bt=>(
+setPBodyType(bt.id)} style={{borderColor:pBodyType===bt.id?bt.color:"rgba(255,255,255,0.07)"}}>
+{bt.kanji}
+{bt.name.toUpperCase()}
+= {bt.ninja}
+{bt.desc}
+{bt.traits.map(t=>(
+â†’ {t}
+))}
+))}
+{/* Genetics */}
+// 02 â€” TA GÃ‰NÃ‰TIQUE (sÃ©lectionne ce qui te correspond)
+{GENETICS.map(g=>{ const on=pGenetics.includes(g.id); return (
+setPGenetics(on?pGenetics.filter(x=>x!==g.id):[...pGenetics,g.id])} style={{padding:"12px 16px",cursor:"pointer", border:`1px solid ${on?"var(--blue-chakra)":"rgba(255,255,255,0.06)"}`, background:on?"rgba(0,180,216,0.08)":"rgba(255,255,255,0.01)", display:"flex",alignItems:"center",gap:12,transition:"all 0.15s", }}>
+{on&&âœ“}
+{g.label}
+{g.desc}
+); })}
+{/* Bio */}
+// 03 â€” DONNÃ‰ES PHYSIQUES
+TAILLE (cm) setPHeight(e.target.value)}/>
+POIDS (kg) setPWeight(e.target.value)}/>
+OBJECTIF setPGoal(e.target.value)}>
+                    Prise de muscle
+                    Force maximale
+                    Recomposition
+                    Endurance musculaire
+                  
+NIVEAU ACTUEL setPLevel(e.target.value)}>
+                    DÃ©butant (0-1 an)
+                    IntermÃ©diaire (1-3 ans)
+                    AvancÃ© (3+ ans)
+                  
+å¿ FORGER MON PROFIL NINJA
+)}
+); 
